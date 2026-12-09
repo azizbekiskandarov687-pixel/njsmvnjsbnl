@@ -1,1 +1,46 @@
 
+name: Build Agent Lumen APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APKs
+        run: gradle --no-daemon -p AgentLumen :app:assembleDebug :app:assembleRelease
+
+      - name: Upload APK files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Agent-Lumen-APKs
+          path: |
+            AgentLumen/app/build/outputs/apk/debug/*.apk
+            AgentLumen/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
